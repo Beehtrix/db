@@ -1709,3 +1709,19 @@ func stripWhitespace(in string) string {
 	q := reInvisibleChars.ReplaceAllString(in, ` `)
 	return strings.TrimSpace(q)
 }
+
+// Compile used to drop the error from build() and dereference the nil query
+// that came with it (#708).
+func TestSelectCompileReportsABuildError(t *testing.T) {
+	b := &sqlBuilder{t: newTemplateWithUtils(&testTemplate)}
+
+	// Using() without a preceding Join() is a build error.
+	sel := b.SelectFrom("artist").Using("id").(*selector)
+	_, err := sel.Compile()
+	if err == nil {
+		t.Fatal("Compile() returned no error for a selector that cannot be built")
+	}
+	if !strings.Contains(err.Error(), "Using()") {
+		t.Fatalf("Compile() error = %q, want it to name Using()", err)
+	}
+}
